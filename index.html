@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FORNO NERA — Пиццерия и бар</title>
+  <script src="https://tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            orange: '#FF7A00',
+            pepper: '#D62828',
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #14110F;
+      --card: #1F1A17;
+      --text: #F5E9DA;
+      --muted: rgba(245,233,218,0.55);
+      --border: rgba(245,233,218,0.12);
+      --accent: #FF7A00;
+    }
+    body.light {
+      --bg: #FAF3E8;
+      --card: #FFFFFF;
+      --text: #1E1A17;
+      --muted: rgba(30,26,23,0.6);
+      --border: rgba(30,26,23,0.12);
+      --accent: #E8590C;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+      transition: background .4s ease, color .4s ease;
+    }
+    .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.02em; }
+    .surface { background: var(--card); }
+    .hairline { border-top: 1px solid var(--border); }
+    .hairline-b { border-bottom: 1px solid var(--border); }
+    .text-muted { color: var(--muted); }
+    .accent { color: var(--accent); }
+    .bg-accent { background: var(--accent); }
+
+    .bg-deco {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(600px 600px at 10% 0%, rgba(255,122,0,0.18), transparent 60%),
+        radial-gradient(500px 500px at 95% 85%, rgba(214,40,40,0.12), transparent 60%);
+    }
+    body.light .bg-deco {
+      background:
+        radial-gradient(600px 600px at 10% 0%, rgba(255,122,0,0.12), transparent 60%),
+        radial-gradient(500px 500px at 95% 85%, rgba(214,40,40,0.08), transparent 60%);
+    }
+
+    .ticker {
+      overflow: hidden;
+      white-space: nowrap;
+      background: var(--accent);
+      color: #14110F;
+      border-top: 1px solid rgba(0,0,0,0.25);
+      border-bottom: 1px solid rgba(0,0,0,0.25);
+      transition: background .8s ease;
+    }
+    .ticker.alt { background: #D62828; color: #F5E9DA; }
+    .ticker-track {
+      display: inline-flex;
+      gap: 2.4rem;
+      padding: 0.7rem 0;
+      animation: ticker 24s linear infinite;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-family: 'Inter', sans-serif;
+    }
+    @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+    .reveal { opacity: 1; transform: none; }
+    body.js-ready .reveal {
+      opacity: 0;
+      transform: translateY(60px) scale(0.98);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    body.js-ready .reveal.on {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .product-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: transform .4s cubic-bezier(.22,1,.36,1), border-color .3s ease, box-shadow .3s ease;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+    }
+    .product-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent);
+      box-shadow: 0 24px 60px rgba(255,122,0,0.16);
+    }
+    .product-img { overflow: hidden; aspect-ratio: 4/3; }
+    .product-img img {
+      width: 100%; height: 100%; object-fit: cover;
+      transition: transform .85s cubic-bezier(.22,1,.36,1);
+    }
+    .product-card:hover .product-img img { transform: scale(1.08); }
+
+    .badge {
+      position: absolute;
+      top: 12px; left: 12px;
+      background: var(--accent);
+      color: #14110F;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      z-index: 2;
+      font-family: 'Inter', sans-serif;
+    }
+    .badge.veg { background: #8A9A5B; }
+    .badge.hot { background: #D62828; color: #F5E9DA; }
+    .badge.hit { background: #F5E9DA; color: #14110F; }
+
+    .fav-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      width: 34px; height: 34px;
+      background: rgba(20,17,15,0.65);
+      border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      color: #F5E9DA;
+      z-index: 2;
+      transition: all .25s ease;
+    }
+    .fav-btn:hover { background: var(--accent); color: #14110F; }
+    .fav-btn.active { background: #D62828; color: #F5E9DA; border-color: #D62828; }
+
+    .add-btn {
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 800;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.7rem 0.9rem;
+      transition: background .25s ease, color .25s ease, transform .2s ease;
+      font-family: 'Inter', sans-serif;
+    }
+    .add-btn:hover { background: var(--accent); color: #14110F; }
+    .add-btn:active { transform: scale(0.96); }
+
+    .filter-btn {
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 800;
+      padding: 0.65rem 1.1rem;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: transparent;
+      transition: all .25s ease;
+      white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+    }
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active { background: var(--accent); color: #14110F; border-color: var(--accent); }
+
+    .search-input, .sort-select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1rem;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .sort-select { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+
+    .cart-panel {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform .45s cubic-bezier(.22,1,.36,1);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+    }
+    .cart-panel.open { transform: translateX(0); }
+    .cart-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 75;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s ease;
+    }
+    .cart-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .cart-item {
+      display: flex; gap: 0.9rem;
+      padding: 0.9rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cart-item img { width: 68px; height: 68px; object-fit: cover; flex-shrink: 0; }
+    .qty-btn {
+      width: 26px; height: 26px;
+      border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      transition: all .2s ease;
+    }
+    .qty-btn:hover { background: var(--accent); border-color: var(--accent); color: #14110F; }
+
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.82);
+      z-index: 100;
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+
+    .cart-fab {
+      position: fixed;
+      right: 20px; bottom: 20px;
+      z-index: 70;
+      background: var(--accent);
+      color: #14110F;
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      padding: 0.95rem 1.25rem;
+      font-weight: 900;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 14px 44px rgba(255,122,0,0.45);
+      transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+    .cart-fab:hover { transform: translateY(-4px); box-shadow: 0 20px 60px rgba(255,122,0,0.6); }
+    .cart-count {
+      background: var(--bg);
+      color: var(--accent);
+      border-radius: 9999px;
+      min-width: 22px; height: 22px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.68rem;
+      padding: 0 6px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+    .cart-body::-webkit-scrollbar { width: 6px; }
+    .cart-body::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .cube-stage {
+      perspective: 900px;
+      width: 100%;
+      aspect-ratio: 1/1;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .cube {
+      width: 60%;
+      height: 60%;
+      position: relative;
+      transform-style: preserve-3d;
+      animation: spin 18s linear infinite;
+    }
+    .cube-face {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--border);
+      background-size: cover;
+      background-position: center;
+    }
+    .cube-face.front  { transform: translateZ(110px); }
+    .cube-face.back   { transform: rotateY(180deg) translateZ(110px); }
+    .cube-face.right  { transform: rotateY(90deg) translateZ(110px); }
+    .cube-face.left   { transform: rotateY(-90deg) translateZ(110px); }
+    .cube-face.top    { transform: rotateX(90deg) translateZ(110px); }
+    .cube-face.bottom { transform: rotateX(-90deg) translateZ(110px); }
+    @keyframes spin {
+      0% { transform: rotateX(-12deg) rotateY(0deg); }
+      100% { transform: rotateX(-12deg) rotateY(360deg); }
+    }
+
+    .popular-track {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding-bottom: 0.5rem;
+    }
+    .popular-track::-webkit-scrollbar { height: 4px; }
+    .popular-track::-webkit-scrollbar-thumb { background: var(--border); }
+    .popular-card {
+      min-width: 230px;
+      max-width: 230px;
+      scroll-snap-align: start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      transition: transform .3s ease, border-color .3s ease;
+      cursor: pointer;
+    }
+    .popular-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .popular-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+
+    .promo-input {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 0.9rem;
+      font-size: 0.8rem;
+      width: 100%;
+      outline: none;
+    }
+    .promo-input:focus { border-color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .cart-fab { right: 14px; bottom: 14px; padding: 0.8rem 1rem; font-size: 0.68rem; }
+    }
+  </style>
+</head>
+<body class="antialiased relative">
+
+  <div class="bg-deco"></div>
+
+  <header class="fixed top-0 left-0 right-0 z-50 hairline-b" style="background: var(--bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20">
+        <a href="#" class="display text-2xl sm:text-3xl">
+          FORNO <span class="accent">NERA</span>
+        </a>
+        <nav class="hidden lg:flex items-center gap-8 text-sm font-semibold">
+          <a href="#menu" class="hover:text-orange transition-colors">Меню</a>
+          <a href="#combo" class="hover:text-orange transition-colors">Комбо</a>
+          <a href="#constructor" class="hover:text-orange transition-colors">Конструктор</a>
+          <a href="#about" class="hover:text-orange transition-colors">О нас</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleLang()" id="langBtn" class="text-xs font-extrabold tracking-widest border px-2 py-1 hover:text-orange transition-colors" style="border-color:var(--border)">RU</button>
+          <button onclick="toggleTheme()" id="themeBtn" class="text-xs font-extrabold border px-2 py-1 hover:text-orange transition-colors" style="border-color:var(--border)">☀</button>
+          <button onclick="openFavorites()" class="relative inline-flex items-center gap-1 text-sm font-bold hover:text-orange transition-colors">
+            <span>♥</span>
+            <span class="cart-count" id="favCount">0</span>
+          </button>
+          <button onclick="openCart()" class="relative inline-flex items-center gap-2 text-sm font-bold hover:text-orange transition-colors">
+            <span class="hidden sm:inline" data-i18n="cart">Корзина</span>
+            <span class="cart-count" id="headerCount">0</span>
+          </button>
+          <button id="burger" class="lg:hidden flex flex-col gap-1.5 w-6 h-6 justify-center" onclick="toggleMenu()">
+            <span class="block w-6 h-0.5 transition-transform" style="background:var(--text)"></span>
+            <span class="block w-6 h-0.5 transition-opacity" style="background:var(--text)"></span>
+            <span class="block w-6 h-0.5 transition-transform" style="background:var(--text)"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="mobileMenu" class="hidden lg:hidden surface border-t" style="border-color:var(--border)">
+      <div class="px-5 py-5 flex flex-col gap-3 text-sm font-semibold">
+        <a href="#menu" onclick="toggleMenu()" class="py-2 hairline-b">Меню</a>
+        <a href="#combo" onclick="toggleMenu()" class="py-2 hairline-b">Комбо</a>
+        <a href="#constructor" onclick="toggleMenu()" class="py-2 hairline-b">Конструктор</a>
+        <a href="#about" onclick="toggleMenu()" class="py-2 hairline-b">О нас</a>
+        <button onclick="openCart(); toggleMenu()" class="text-left py-2 accent font-bold">Корзина →</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="pt-28 sm:pt-36 pb-14 relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7">
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-4">Неаполитанская пицца · Бар · Доставка</p>
+          <h1 class="display text-[3.1rem] sm:text-6xl lg:text-7xl xl:text-8xl leading-[0.92] mb-6">
+            ГОРЯЧАЯ<br>
+            ПИЦЦА<br>
+            <span class="accent">ЗА 25 МИНУТ</span>
+          </h1>
+          <p class="text-muted max-w-lg mb-8 leading-relaxed">
+            Тесто холодного брожения 48 часов, дровяная печь 480°C и итальянские продукты. Готовим после заказа — не разогреваем.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <a href="#menu" class="inline-flex items-center justify-center gap-2 bg-accent font-extrabold px-8 py-4 text-sm tracking-wide hover:opacity-90 transition-opacity" style="color:#14110F">
+              Смотреть меню →
+            </a>
+            <button onclick="openCart()" class="inline-flex items-center justify-center gap-2 border px-8 py-4 text-sm font-bold hover:border-orange hover:text-orange transition-colors" style="border-color:var(--border)">
+              Моя корзина
+            </button>
+          </div>
+          <div class="flex gap-8 mt-10">
+            <div><p class="display text-4xl accent num" data-target="25">25</p><p class="text-[11px] text-muted uppercase tracking-wider">минут доставка</p></div>
+            <div><p class="display text-4xl accent num" data-target="48">48</p><p class="text-[11px] text-muted uppercase tracking-wider">часов брожение</p></div>
+            <div><p class="display text-4xl accent num" data-target="18">18</p><p class="text-[11px] text-muted uppercase tracking-wider">позиций в меню</p></div>
+          </div>
+        </div>
+        <div class="lg:col-span-5">
+          <div class="cube-stage">
+            <div class="cube">
+              <div class="cube-face front" style="background-image:url('https://unsplash.com')"></div>
+              <div class="cube-face back" style="background-image:url('https://unsplash.com')"></div>
+              <div class="cube-face right" style="background-image:url('https://unsplash.com')"></div>
+              <div class="cube-face left" style="background-image:url('https://unsplash.com')"></div>
+              <div class="cube-face top" style="background-image:url('https://unsplash.com')"></div>
+              <div class="cube-face bottom" style="background-image:url('https://unsplash.com')"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker relative z-10" id="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>Пицца 25 минут</span><span>★</span>
+      <span>Дровяная печь</span><span>★</span>
+      <span>Тесто 48 часов</span><span>★</span>
+      <span>Бесплатная доставка от 1500 ₽</span><span>★</span>
+      <span>Пицца 25 минут</span><span>★</span>
+      <span>Дровяная печь</span><span>★</span>
+      <span>Тесто 48 часов</span><span>★</span>
+      <span>Бесплатная доставка от 1500 ₽</span><span>★</span>
+    </div>
+  </div>
+
+  <section class="py-14 lg:py-20 relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="flex items-end justify-between gap-4 mb-6">
+        <div>
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-2">Хиты</p>
+          <h2 class="display text-3xl sm:text-4xl leading-none">ПОПУЛЯРНОЕ ЗА НЕДЕЛЮ</h2>
+        </div>
+        <div class="hidden sm:flex gap-2">
+          <button onclick="scrollPopular(-1)" class="w-10 h-10 border flex items-center justify-center hover:border-orange hover:text-orange transition-colors" style="border-color:var(--border)">←</button>
+          <button onclick="scrollPopular(1)" class="w-10 h-10 border flex items-center justify-center hover:border-orange hover:text-orange transition-colors" style="border-color:var(--border)">→</button>
+        </div>
+      </div>
+      <div class="popular-track" id="popularTrack">
+        <div class="popular-card" onclick="handleAdd(2)">
+          <img src="https://unsplash.com" alt="Пепперони">
+          <div class="p-4"><p class="display text-xl leading-none mb-1">Пепперони</p><p class="text-xs text-muted mb-2">Острая колбаса, моцарелла</p><p class="display text-xl accent">690 ₽</p></div>
+        </div>
+        <div class="popular-card" onclick="handleAdd(3)">
+          <img src="https://unsplash.com" alt="Кватро Формаджи">
+          <div class="p-4"><p class="display text-xl leading-none mb-1">Кватро Формаджи</p><p class="text-xs text-muted mb-2">Четыре сыра</p><p class="display text-xl accent">790 ₽</p></div>
+        </div>
+        <div class="popular-card" onclick="handleAdd(1)">
+          <img src="https://unsplash.com" alt="Маргарита">
+          <div class="p-4"><p class="display text-xl leading-none mb-1">Маргарита</p><p class="text-xs text-muted mb-2">Томаты, моцарелла, базилик</p><p class="display text-xl accent">590 ₽</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu" class="py-16 lg:py-24 hairline relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div>
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-3" data-i18n="menuTag">Наше меню</p>
+          <h2 class="display text-4xl sm:text-5xl lg:text-6xl leading-none reveal">ВЫБИРАЙТЕ<br>СЕРДЦЕМ</h2>
+        </div>
+        <p class="text-muted max-w-md reveal" data-i18n="menuDesc">18 позиций: 9 пицц, 4 закуски, 5 напитков. Все цены указаны в рублях.</p>
+      </div>
+
+      <div class="grid sm:grid-cols-3 gap-3 mb-6 reveal">
+        <div class="sm:col-span-2">
+          <input id="searchInput" class="search-input w-full" placeholder="Найти пиццу, напиток…">
+        </div>
+        <select id="sortSelect" class="sort-select w-full">
+          <option value="pop">По популярности</option>
+          <option value="priceAsc">Цена ↑</option>
+          <option value="priceDesc">Цена ↓</option>
+          <option value="name">По алфавиту</option>
+        </select>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto pb-2 mb-8 reveal" id="filters">
+        <button class="filter-btn active" data-filter="all">Всё</button>
+        <button class="filter-btn" data-filter="pizza">Пицца</button>
+        <button class="filter-btn" data-filter="snack">Закуски</button>
+        <button class="filter-btn" data-filter="drink">Напитки</button>
+      </div>
+
+      <div id="productsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <article class="product-card reveal" data-cat="pizza" data-name="маргарита" data-price="590" data-pop="10">
+          <div class="product-img relative">
+            <span class="badge veg">Veg</span>
+            <img src="https://unsplash.com" alt="Маргарита">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Маргарита</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Томаты San Marzano, моцарелла, базилик</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>210 ккал</span><span>·</span><span>420 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">590 ₽</span><span class="text-xs text-muted block">от 590 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(1)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="пепперони" data-price="690" data-pop="9">
+          <div class="product-img relative">
+            <span class="badge hot">Остро</span>
+            <img src="https://unsplash.com" alt="Пепперони">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Пепперони</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Острая колбаса, моцарелла, томатный соус</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>260 ккал</span><span>·</span><span>450 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">690 ₽</span><span class="text-xs text-muted block">от 690 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(2)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="кватро формаджи" data-price="790" data-pop="8">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Кватро Формаджи">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Кватро Формаджи</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Четыре сыра: моцарелла, горгонзола, пармезан, фонталь</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>290 ккал</span><span>·</span><span>440 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">790 ₽</span><span class="text-xs text-muted block">от 790 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(3)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="дьябла" data-price="750" data-pop="7">
+          <div class="product-img relative">
+            <span class="badge hot">Остро</span>
+            <img src="https://unsplash.com" alt="Дьябла">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Дьябла</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Острая салями, перец чили, моцарелла</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>280 ккал</span><span>·</span><span>460 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">750 ₽</span><span class="text-xs text-muted block">от 750 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(4)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="прошутто фунги" data-price="820" data-pop="6">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Прошутто Фунги">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Прошутто Фунги</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Ветчина, шампиньоны, моцарелла, трюфельное масло</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>270 ккал</span><span>·</span><span>470 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">820 ₽</span><span class="text-xs text-muted block">от 820 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(5)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="тартуфо" data-price="890" data-pop="9">
+          <div class="product-img relative">
+            <span class="badge hit">Хит</span>
+            <img src="https://unsplash.com" alt="Тартуфо">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Тартуфо</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Трюфельный крем, шампиньоны, пармезан</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>300 ккал</span><span>·</span><span>460 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">890 ₽</span><span class="text-xs text-muted block">от 890 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(6)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="маринара" data-price="520" data-pop="5">
+          <div class="product-img relative">
+            <span class="badge veg">Veg</span>
+            <img src="https://unsplash.com" alt="Маринара">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Маринара</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Томаты, чеснок, орегано, оливковое масло</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>180 ккал</span><span>·</span><span>400 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">520 ₽</span><span class="text-xs text-muted block">от 520 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(7)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="капричоза" data-price="780" data-pop="6">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Капричоза">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Капричоза</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Ветчина, артишоки, оливки, яйцо, моцарелла</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>265 ккал</span><span>·</span><span>480 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">780 ₽</span><span class="text-xs text-muted block">от 780 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(8)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="pizza" data-name="барбекю" data-price="740" data-pop="8">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Барбекю">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Барбекю</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Курица, красный лук, соус барбекю, моцарелла</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>275 ккал</span><span>·</span><span>470 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">740 ₽</span><span class="text-xs text-muted block">от 740 ₽</span></div>
+              <button class="add-btn" onclick="handleAdd(9)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="snack" data-name="брускетта" data-price="290" data-pop="4">
+          <div class="product-img relative">
+            <span class="badge veg">Veg</span>
+            <img src="https://unsplash.com" alt="Брускетта">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Брускетта</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Хрустящий хлеб, томаты, чеснок, базилик</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>120 ккал</span><span>·</span><span>180 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">290 ₽</span>
+              <button class="add-btn" onclick="addToCart(10)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="snack" data-name="картофель фри" data-price="240" data-pop="5">
+          <div class="product-img relative">
+            <span class="badge veg">Veg</span>
+            <img src="https://unsplash.com" alt="Картофель фри">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Картофель фри</h3>
+            <p class="text-sm text-muted mb-3 flex-1">С розмарином и морской солью</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>310 ккал</span><span>·</span><span>150 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">240 ₽</span>
+              <button class="add-btn" onclick="addToCart(11)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="snack" data-name="крылья bbq" data-price="390" data-pop="7">
+          <div class="product-img relative">
+            <span class="badge hot">Остро</span>
+            <img src="https://unsplash.com" alt="Крылья BBQ">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Крылья BBQ</h3>
+            <p class="text-sm text-muted mb-3 flex-1">6 штук, соус барбекю, сельдерей</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>420 ккал</span><span>·</span><span>250 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">390 ₽</span>
+              <button class="add-btn" onclick="addToCart(12)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="snack" data-name="салат цезарь" data-price="420" data-pop="4">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Салат Цезарь">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Салат Цезарь</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Романо, курица, пармезан, гренки</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>230 ккал</span><span>·</span><span>220 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">420 ₽</span>
+              <button class="add-btn" onclick="addToCart(13)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="drink" data-name="кока-кола" data-price="150" data-pop="6">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Кока-Кола">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Кока-Кола</h3>
+            <p class="text-sm text-muted mb-3 flex-1">0,5 л, охлаждённая</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>210 ккал</span><span>·</span><span>500 мл</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">150 ₽</span>
+              <button class="add-btn" onclick="addToCart(14)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="drink" data-name="домашний лимонад" data-price="220" data-pop="7">
+          <div class="product-img relative">
+            <span class="badge veg">Veg</span>
+            <img src="https://unsplash.com" alt="Домашний лимонад">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Домашний лимонад</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Лимон, мята, газированная вода</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>90 ккал</span><span>·</span><span>400 мл</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">220 ₽</span>
+              <button class="add-btn" onclick="addToCart(15)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="drink" data-name="апероль шприц" data-price="390" data-pop="9">
+          <div class="product-img relative">
+            <span class="badge hit">Хит</span>
+            <img src="https://unsplash.com" alt="Апероль Шприц">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Апероль Шприц</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Апероль, просекко, апельсин</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>140 ккал</span><span>·</span><span>300 мл</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">390 ₽</span>
+              <button class="add-btn" onclick="addToCart(16)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="drink" data-name="пиво крафт" data-price="320" data-pop="6">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Пиво крафт">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Пиво крафт</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Локальная пивоварня, 0,5 л</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>180 ккал</span><span>·</span><span>500 мл</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">320 ₽</span>
+              <button class="add-btn" onclick="addToCart(17)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal" data-cat="drink" data-name="эспрессо" data-price="180" data-pop="5">
+          <div class="product-img relative">
+            <img src="https://unsplash.com" alt="Эспрессо">
+          </div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Эспрессо</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Двойной, итальянская обжарка</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>5 ккал</span><span>·</span><span>60 мл</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="display text-2xl accent num">180 ₽</span>
+              <button class="add-btn" onclick="addToCart(18)">В корзину</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section id="combo" class="py-16 lg:py-24 hairline relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div>
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-3">Выгодно</p>
+          <h2 class="display text-4xl sm:text-5xl lg:text-6xl leading-none reveal">КОМБО-НАБОРЫ</h2>
+        </div>
+        <p class="text-muted max-w-md reveal">Собрали любимые сочетания — экономия до 25%.</p>
+      </div>
+      <div id="comboGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <article class="product-card reveal">
+          <div class="product-img relative"><img src="https://unsplash.com" alt="Комбо Соло"></div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Комбо «Соло»</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Пицца Маргарита 30 см + Кока-Кола 0,5 л</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>420 ккал</span><span>·</span><span>920 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">690 ₽</span><span class="text-xs text-muted line-through ml-2">740 ₽</span></div>
+              <button class="add-btn" onclick="addCombo(101)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal">
+          <div class="product-img relative"><span class="badge hit">Хит</span><img src="https://unsplash.com" alt="Комбо Дуэт"></div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Комбо «Дуэт»</h3>
+            <p class="text-sm text-muted mb-3 flex-1">Пепперони 30 см + Картофель фри + Лимонад</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>570 ккал</span><span>·</span><span>1000 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">990 ₽</span><span class="text-xs text-muted line-through ml-2">1150 ₽</span></div>
+              <button class="add-btn" onclick="addCombo(102)">В корзину</button>
+            </div>
+          </div>
+        </article>
+        <article class="product-card reveal">
+          <div class="product-img relative"><img src="https://unsplash.com" alt="Комбо Компания"></div>
+          <div class="p-4 sm:p-5 flex flex-col flex-1">
+            <h3 class="display text-2xl mb-1">Комбо «Компания»</h3>
+            <p class="text-sm text-muted mb-3 flex-1">2 пиццы 40 см + Крылья BBQ + 2 напитка</p>
+            <div class="flex gap-3 text-[11px] text-muted mb-4"><span>1100 ккал</span><span>·</span><span>1900 г</span></div>
+            <div class="flex items-center justify-between gap-3">
+              <div><span class="display text-2xl accent num">1890 ₽</span><span class="text-xs text-muted line-through ml-2">2350 ₽</span></div>
+              <button class="add-btn" onclick="addCombo(103)">В корзину</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="constructor" class="py-16 lg:py-24 hairline relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div>
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-3">Собери сам</p>
+          <h2 class="display text-4xl sm:text-5xl lg:text-6xl leading-none reveal">КОНСТРУКТОР<br>ПИЦЦЫ</h2>
+        </div>
+        <p class="text-muted max-w-md reveal">Выбери основу, соус, сыр и топпинги — цена пересчитается мгновенно.</p>
+      </div>
+      <div class="grid lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-7 space-y-6 reveal">
+          <div>
+            <p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Основа</p>
+            <div class="flex flex-wrap gap-2" id="baseOptions">
+              <button class="filter-btn active" onclick="setConstructor('base','classic')">Классическое +250 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('base','thin')">Тонкое +280 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('base','gf')">Безглютеновое +390 ₽</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Соус</p>
+            <div class="flex flex-wrap gap-2" id="sauceOptions">
+              <button class="filter-btn active" onclick="setConstructor('sauce','tomato')">Томатный</button>
+              <button class="filter-btn" onclick="setConstructor('sauce','cream')">Сливочный +40 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('sauce','bbq')">Барбекю +50 ₽</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Сыр</p>
+            <div class="flex flex-wrap gap-2" id="cheeseOptions">
+              <button class="filter-btn active" onclick="setConstructor('cheese','mozzarella')">Моцарелла +120 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('cheese','gorgonzola')">Горгонзола +180 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('cheese','parmesan')">Пармезан +160 ₽</button>
+              <button class="filter-btn" onclick="setConstructor('cheese','vegan')">Веган-сыр +200 ₽</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Топпинги</p>
+            <div class="grid sm:grid-cols-2 gap-2" id="toppingOptions">
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('pepperoni')"><span>Пепперони</span><span class="ml-auto text-muted text-xs">+120 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('ham')"><span>Ветчина</span><span class="ml-auto text-muted text-xs">+100 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('mushrooms')"><span>Шампиньоны</span><span class="ml-auto text-muted text-xs">+80 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('olives')"><span>Оливки</span><span class="ml-auto text-muted text-xs">+70 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('pepper')"><span>Халапеньо</span><span class="ml-auto text-muted text-xs">+60 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('bacon')"><span>Бекон</span><span class="ml-auto text-muted text-xs">+110 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('corn')"><span>Кукуруза</span><span class="ml-auto text-muted text-xs">+50 ₽</span></label>
+              <label class="flex items-center gap-2 p-2 border cursor-pointer text-sm" style="border-color:var(--border)"><input type="checkbox" onchange="toggleTopping('onion')"><span>Красный лук</span><span class="ml-auto text-muted text-xs">+40 ₽</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="lg:col-span-5 reveal">
+          <div class="surface p-6 sticky top-24 border" style="border-color:var(--border)">
+            <p class="text-xs tracking-[0.15em] uppercase text-muted mb-4">Ваша пицца</p>
+            <p class="display text-3xl mb-2" id="constructorName">Своя пицца</p>
+            <p class="text-sm text-muted mb-6" id="constructorDesc">—</p>
+            <div class="hairline pt-4 mb-4">
+              <div class="flex justify-between text-sm mb-1"><span class="text-muted">Основа</span><span id="sumBase">—</span></div>
+              <div class="flex justify-between text-sm mb-1"><span class="text-muted">Соус</span><span id="sumSauce">—</span></div>
+              <div class="flex justify-between text-sm mb-1"><span class="text-muted">Сыр</span><span id="sumCheese">—</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted">Топпинги</span><span id="sumToppings">—</span></div>
+            </div>
+            <div class="flex justify-between items-baseline mb-6">
+              <span class="font-bold">Итого</span>
+              <span class="display text-3xl accent num" id="constructorPrice">0 ₽</span>
+            </div>
+            <button onclick="addConstructorToCart()" class="w-full bg-accent font-extrabold py-4 text-sm tracking-wide hover:opacity-90 transition-opacity" style="color:#14110F">Добавить в корзину</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="py-16 lg:py-24 hairline relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-6 reveal">
+          <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-3">О пиццерии</p>
+          <h2 class="display text-4xl sm:text-5xl leading-none mb-6">НЕАПОЛЬ<br>В ВАШЕМ<br>ГОРОДЕ</h2>
+          <p class="text-muted leading-relaxed mb-4">Мы открылись в 2016 году как маленькая печь на колёсах. Сегодня — три точки и собственная пекарня, где тесто созревает 48 часов при +4°C.</p>
+          <p class="text-muted leading-relaxed mb-8">Никаких заморозок и полуфабрикатов. Мука Caputo, томаты San Marzano, сыр Fior di Latte и дровяная печь, которую мы топим буком.</p>
+          <div class="grid grid-cols-3 gap-4">
+            <div class="p-4 border" style="border-color:var(--border)"><p class="display text-3xl accent num" data-target="9">9</p><p class="text-[11px] text-muted uppercase">лет на кухне</p></div>
+            <div class="p-4 border" style="border-color:var(--border)"><p class="display text-3xl accent num" data-target="120">120</p><p class="text-[11px] text-muted uppercase">тыс. пицц</p></div>
+            <div class="p-4 border" style="border-color:var(--border)"><p class="display text-3xl accent num" data-target="3">3</p><p class="text-[11px] text-muted uppercase">точки</p></div>
+          </div>
+        </div>
+        <div class="lg:col-span-6 reveal">
+          <img src="https://unsplash.com" alt="Пицца в печи" class="w-full aspect-[4/3] object-cover">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-16 lg:py-24 hairline relative z-10">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="mb-8 reveal">
+        <p class="accent font-extrabold text-xs tracking-[0.25em] uppercase mb-3">Отзывы</p>
+        <h2 class="display text-4xl sm:text-5xl leading-none">ГОВОРЯТ ГОСТИ</h2>
+      </div>
+      <div class="grid sm:grid-cols-3 gap-5">
+        <div class="surface p-6 border reveal" style="border-color:var(--border)">
+          <div class="accent text-sm mb-3">★★★★★</div>
+          <p class="text-sm leading-relaxed mb-4">«Тесто — отдельная любовь. Тонкое, но держит начинку. Заказываем каждую пятницу, ни разу не опоздали».</p>
+          <p class="text-xs text-muted">Анна, 2 недели назад</p>
+        </div>
+        <div class="surface p-6 border reveal" style="border-color:var(--border)">
+          <div class="accent text-sm mb-3">★★★★★</div>
+          <p class="text-sm leading-relaxed mb-4">«Пепперони острая ровно настолько, чтобы не заливать водой. Доставка реально 25 минут, курьер вежливый».</p>
+          <p class="text-xs text-muted">Дмитрий, месяц назад</p>
+        </div>
+        <div class="surface p-6 border reveal" style="border-color:var(--border)">
+          <div class="accent text-sm mb-3">★★★★★</div>
+          <p class="text-sm leading-relaxed mb-4">«Брали комбо на компанию — вышло дешевле, чем готовить самим. Апероль шприц — как в Италии».</p>
+          <p class="text-xs text-muted">Елена, 3 дня назад</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-14 relative z-10 hairline surface">
+    <div class="max-w-[1300px] mx-auto px-5 sm:px-8">
+      <div class="grid lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-4">
+          <p class="display text-2xl mb-3">FORNO <span class="accent">NERA</span></p>
+          <p class="text-sm text-muted max-w-xs">Неаполитанская пицца и бар. Работаем ежедневно 11:00 — 23:00.</p>
+        </div>
+        <div class="lg:col-span-4">
+          <p class="text-xs tracking-[0.2em] uppercase text-muted mb-4">Навигация</p>
+          <div class="flex flex-col gap-2 text-sm">
+            <a href="#menu" class="hover:text-orange transition-colors">Меню</a>
+            <a href="#combo" class="hover:text-orange transition-colors">Комбо</a>
+            <a href="#constructor" class="hover:text-orange transition-colors">Конструктор</a>
+            <a href="#about" class="hover:text-orange transition-colors">О нас</a>
+          </div>
+        </div>
+        <div class="lg:col-span-4">
+          <p class="text-xs tracking-[0.2em] uppercase text-muted mb-4">Контакты</p>
+          <div class="flex flex-col gap-2 text-sm">
+            <a href="tel:+70000000000" class="hover:text-orange transition-colors">+7 (000) 000-00-00</a>
+            <p class="text-muted">ул. Пекарская, 12</p>
+            <p class="text-muted">Доставка 25 минут</p>
+          </div>
+        </div>
+      </div>
+      <div class="hairline mt-10 pt-6 flex flex-col sm:flex-row justify-between gap-2 text-xs text-muted">
+        <p>© 2025 FORNO NERA. Все права защищены.</p>
+        <p>Политика конфиденциальности</p>
+      </div>
+    </div>
+  </footer>
+
+  <button class="cart-fab" onclick="openCart()" aria-label="Открыть корзину">
+    <span data-i18n="cart">Корзина</span>
+    <span class="cart-count" id="fabCount">0</span>
+  </button>
+
+  <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+  <aside class="cart-panel" id="cartPanel">
+    <div class="p-5 sm:p-6 hairline-b flex items-center justify-between">
+      <h3 class="display text-2xl">ВАШ ЗАКАЗ</h3>
+      <button onclick="closeCart()" class="text-2xl leading-none hover:text-orange transition-colors">&times;</button>
+    </div>
+    <div class="cart-body flex-1 overflow-y-auto px-5 sm:px-6" id="cartBody"></div>
+    <div class="p-5 sm:p-6 hairline">
+      <div class="mb-3">
+        <p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Промокод</p>
+        <div class="flex gap-2">
+          <input id="promoInput" class="promo-input" placeholder="FORNO10">
+          <button onclick="applyPromo()" class="bg-accent font-extrabold px-4 text-xs tracking-wide hover:opacity-90 transition-opacity" style="color:#14110F">ОК</button>
+        </div>
+        <p class="text-xs mt-1" id="promoMsg"></p>
+      </div>
+      <div class="flex justify-between mb-1 text-sm text-muted"><span>Доставка</span><span id="deliveryCost">—</span></div>
+      <div class="flex justify-between mb-1 text-sm text-muted" id="discountRow" style="display:none"><span>Скидка</span><span id="discountValue">—</span></div>
+      <div class="flex justify-between mb-4"><span class="font-bold">Итого</span><span class="display text-2xl accent" id="cartTotal">0 ₽</span></div>
+      <button onclick="openCheckout()" class="w-full bg-accent font-extrabold py-4 text-sm tracking-wide hover:opacity-90 transition-opacity" style="color:#14110F">Оформить заказ →</button>
+    </div>
+  </aside>
+
+  <div class="cart-overlay" id="favOverlay" onclick="closeFavorites()"></div>
+  <aside class="cart-panel" id="favPanel">
+    <div class="p-5 sm:p-6 hairline-b flex items-center justify-between">
+      <h3 class="display text-2xl">ИЗБРАННОЕ</h3>
+      <button onclick="closeFavorites()" class="text-2xl leading-none hover:text-orange transition-colors">&times;</button>
+    </div>
+    <div class="cart-body flex-1 overflow-y-auto px-5 sm:px-6" id="favBody"></div>
+  </aside>
+
+  <div class="modal" id="checkoutModal" onclick="if(event.target===this) closeCheckout()">
+    <div class="surface w-full max-w-lg p-6 sm:p-8 relative border" style="border-color:var(--border)">
+      <button onclick="closeCheckout()" class="absolute top-4 right-4 text-2xl leading-none hover:text-orange transition-colors">&times;</button>
+      <h3 class="display text-3xl mb-2">ОФОРМЛЕНИЕ</h3>
+      <p class="text-sm text-muted mb-6">Оставьте контакты — перезвоним для подтверждения заказа.</p>
+      <div id="orderSummary" class="hidden p-4 mb-5 text-sm" style="background:var(--bg)"></div>
+      <form onsubmit="submitOrder(event)" class="space-y-4">
+        <div><label class="text-xs tracking-[0.15em] uppercase text-muted block mb-1">Имя</label><input type="text" required class="w-full bg-transparent border-b py-2 text-sm outline-none" style="border-color:var(--border)" placeholder="Как к вам обращаться"></div>
+        <div><label class="text-xs tracking-[0.15em] uppercase text-muted block mb-1">Телефон</label><input type="tel" required class="w-full bg-transparent border-b py-2 text-sm outline-none" style="border-color:var(--border)" placeholder="+7 (___) ___-__-__"></div>
+        <div><label class="text-xs tracking-[0.15em] uppercase text-muted block mb-1">Адрес доставки</label><input type="text" required class="w-full bg-transparent border-b py-2 text-sm outline-none" style="border-color:var(--border)" placeholder="Улица, дом, квартира"></div>
+        <div><label class="text-xs tracking-[0.15em] uppercase text-muted block mb-1">Комментарий</label><textarea rows="2" class="w-full bg-transparent border-b py-2 text-sm outline-none resize-none" style="border-color:var(--border)" placeholder="Пожелания к заказу"></textarea></div>
+        <button type="submit" class="w-full bg-accent font-extrabold py-4 text-sm tracking-wide hover:opacity-90 transition-opacity mt-2" style="color:#14110F">Подтвердить заказ</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="sizeModal" onclick="if(event.target===this) closeSizeModal()">
+    <div class="surface w-full max-w-md p-6 sm:p-8 relative border" style="border-color:var(--border)">
+      <button onclick="closeSizeModal()" class="absolute top-4 right-4 text-2xl leading-none hover:text-orange transition-colors">&times;</button>
+      <h3 class="display text-3xl mb-2" id="sizeModalTitle">ВЫБОР РАЗМЕРА</h3>
+      <p class="text-sm text-muted mb-6" id="sizeModalDesc">Выберите диаметр пиццы</p>
+      <div class="space-y-3" id="sizeOptions"></div>
+    </div>
+  </div>
+
+  <script>
+    document.body.classList.add('js-ready');
+
+    const PRODUCTS = [
+      { id: 1, name: 'Маргарита', price: 590, cat: 'pizza' },
+      { id: 2, name: 'Пепперони', price: 690, cat: 'pizza' },
+      { id: 3, name: 'Кватро Формаджи', price: 790, cat: 'pizza' },
+      { id: 4, name: 'Дьябла', price: 750, cat: 'pizza' },
+      { id: 5, name: 'Прошутто Фунги', price: 820, cat: 'pizza' },
+      { id: 6, name: 'Тартуфо', price: 890, cat: 'pizza' },
+      { id: 7, name: 'Маринара', price: 520, cat: 'pizza' },
+      { id: 8, name: 'Капричоза', price: 780, cat: 'pizza' },
+      { id: 9, name: 'Барбекю', price: 740, cat: 'pizza' },
+      { id: 10, name: 'Брускетта', price: 290, cat: 'snack' },
+      { id: 11, name: 'Картофель фри', price: 240, cat: 'snack' },
+      { id: 12, name: 'Крылья BBQ', price: 390, cat: 'snack' },
+      { id: 13, name: 'Салат Цезарь', price: 420, cat: 'snack' },
+      { id: 14, name: 'Кока-Кола', price: 150, cat: 'drink' },
+      { id: 15, name: 'Домашний лимонад', price: 220, cat: 'drink' },
+      { id: 16, name: 'Апероль Шприц', price: 390, cat: 'drink' },
+      { id: 17, name: 'Пиво крафт', price: 320, cat: 'drink' },
+      { id: 18, name: 'Эспрессо', price: 180, cat: 'drink' },
+    ];
+    const COMBOS = [
+      { id: 101, name: 'Комбо «Соло»', price: 690, cat: 'combo' },
+      { id: 102, name: 'Комбо «Дуэт»', price: 990, cat: 'combo' },
+      { id: 103, name: 'Комбо «Компания»', price: 1890, cat: 'combo' },
+    ];
+    const SIZES = [
+      { id: '30', label: '30 см', mult: 1, desc: 'Классическая, на 1–2 человека' },
+      { id: '40', label: '40 см', mult: 1.45, desc: 'Большая, на 2–4 человека' },
+    ];
+
+    let cart = {}, customProducts = {}, favorites = {}, currentFilter = 'all', promo = null, currentLang = 'ru';
+    const I18N = {
+      ru: { cart: 'Корзина', menuTag: 'Наше меню', menuDesc: '18 позиций: 9 пицц, 4 закуски, 5 напитков. Все цены указаны в рублях.' },
+      en: { cart: 'Cart', menuTag: 'Our menu', menuDesc: '18 items: 9 pizzas, 4 snacks, 5 drinks. Prices in RUB.' },
+    };
+
+    function getProductById(id) {
+      const key = String(id);
+      return PRODUCTS.find(x => String(x.id) === key)
+          || COMBOS.find(x => String(x.id) === key)
+          || customProducts[key];
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'ru' ? 'en' : 'ru';
+      document.getElementById('langBtn').textContent = currentLang.toUpperCase();
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (I18N[currentLang][el.dataset.i18n]) el.textContent = I18N[currentLang][el.dataset.i18n];
+      });
+    }
+    function toggleTheme() {
+      document.body.classList.toggle('light');
+      document.getElementById('themeBtn').textContent = document.body.classList.contains('light') ? '☾' : '☀';
+      try { localStorage.setItem('forno_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch(e) {}
+    }
+    try { if (localStorage.getItem('forno_theme') === 'light') { document.body.classList.add('light'); document.getElementById('themeBtn').textContent = '☾'; } } catch(e) {}
+    setInterval(() => { const t = document.getElementById('ticker'); if (t) t.classList.toggle('alt'); }, 5000);
+
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('on'); revealObserver.unobserve(entry.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
+    function observeReveal(root = document) {
+      root.querySelectorAll('.reveal').forEach((el, i) => {
+        if (!el.classList.contains('on')) {
+          el.style.transitionDelay = (i % 6) * 0.08 + 's';
+          revealObserver.observe(el);
+        }
+      });
+    }
+
+    const counterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const el = entry.target;
+          if (el.dataset.done) return;
+          el.dataset.done = 'true';
+          const target = parseInt(el.dataset.target);
+          const duration = 1400;
+          const start = performance.now();
+          function tick(now) {
+            const p = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(eased * target);
+            if (p < 1) requestAnimationFrame(tick); else el.textContent = target;
+          }
+          requestAnimationFrame(tick);
+          counterObserver.unobserve(el);
+        }
+      });
+    }, { threshold: 0.5 });
+    function observeCounters() {
+      document.querySelectorAll('.num[data-target]').forEach(el => { if (!el.dataset.done) counterObserver.observe(el); });
+    }
+
+    function scrollPopular(dir) { const t = document.getElementById('popularTrack'); if (t) t.scrollBy({ left: dir * 260, behavior: 'smooth' }); }
+
+    function filterProducts() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const sort = document.getElementById('sortSelect').value;
+      const cards = Array.from(document.querySelectorAll('#productsGrid .product-card'));
+      cards.forEach(card => {
+        const cat = card.dataset.cat;
+        const name = (card.dataset.name || '').toLowerCase();
+        const matchFilter = currentFilter === 'all' || cat === currentFilter;
+        const matchQuery = !q || name.includes(q);
+        card.style.display = (matchFilter && matchQuery) ? '' : 'none';
+      });
+      if (sort) {
+        const sorted = cards.slice().sort((a, b) => {
+          const pa = parseInt(a.dataset.price), pb = parseInt(b.dataset.price);
+          if (sort === 'priceAsc') return pa - pb;
+          if (sort === 'priceDesc') return pb - pa;
+          if (sort === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+          return parseInt(b.dataset.pop || 0) - parseInt(a.dataset.pop || 0);
+        });
+        const grid = document.getElementById('productsGrid');
+        sorted.forEach(c => grid.appendChild(c));
+      }
+    }
+
+    function initFavoriteButtons() {
+      const cards = document.querySelectorAll('#productsGrid .product-card');
+      cards.forEach((card, idx) => {
+        const id = idx + 1;
+        const imgBox = card.querySelector('.product-img');
+        if (!imgBox || imgBox.querySelector('.fav-btn')) return;
+        const btn = document.createElement('button');
+        btn.className = 'fav-btn' + (favorites[id] ? ' active' : '');
+        btn.dataset.favId = id;
+        btn.innerHTML = '♥';
+        btn.title = 'В избранное';
+        btn.onclick = (e) => { e.stopPropagation(); toggleFavorite(id); };
+        imgBox.appendChild(btn);
+      });
+    }
+    function toggleFavorite(id) {
+      if (favorites[id]) delete favorites[id];
+      else favorites[id] = true;
+      saveState();
+      updateFavoritesUI();
+    }
+    function updateFavoritesUI() {
+      const ids = Object.keys(favorites);
+      document.getElementById('favCount').textContent = ids.length;
+      document.querySelectorAll('.fav-btn').forEach(btn => {
+        btn.classList.toggle('active', !!favorites[btn.dataset.favId]);
+      });
+      const body = document.getElementById('favBody');
+      if (ids.length === 0) {
+        body.innerHTML = `<div class="py-16 text-center text-muted"><p class="display text-2xl mb-2">В ИЗБРАННОМ ПУСТО</p><p class="text-sm">Нажмите ♥ на карточке блюда</p></div>`;
+        return;
+      }
+      body.innerHTML = ids.map(id => {
+        const p = getProductById(id);
+        if (!p) return '';
+        return `<div class="cart-item items-center">
+          <div class="flex-1 min-w-0">
+            <p class="display text-xl leading-none mb-1 truncate">${p.name}</p>
+            <p class="display text-lg accent num">${p.price} ₽</p>
+          </div>
+          <button class="add-btn" onclick="handleAdd(${p.id}); closeFavorites();">В корзину</button>
+          <button onclick="toggleFavorite(${p.id})" class="text-xs text-muted hover:text-pepper ml-2">✕</button>
+        </div>`;
+      }).join('');
+    }
+
+    const CONSTRUCTOR_DATA = {
+      base: {
+        classic: { label: 'Классическое', price: 250 },
+        thin: { label: 'Тонкое', price: 280 },
+        gf: { label: 'Безглютеновое', price: 390 }
+      },
+      sauce: {
+        tomato: { label: 'Томатный', price: 0 },
+        cream: { label: 'Сливочный', price: 40 },
+        bbq: { label: 'Барбекю', price: 50 }
+      },
+      cheese: {
+        mozzarella: { label: 'Моцарелла', price: 120 },
+        gorgonzola: { label: 'Горгонзола', price: 180 },
+        parmesan: { label: 'Пармезан', price: 160 },
+        vegan: { label: 'Веган-сыр', price: 200 }
+      },
+      toppings: {
+        pepperoni: { label: 'Пепперони', price: 120 },
+        ham: { label: 'Ветчина', price: 100 },
+        mushrooms: { label: 'Шампиньоны', price: 80 },
+        olives: { label: 'Оливки', price: 70 },
+        pepper: { label: 'Халапеньо', price: 60 },
+        bacon: { label: 'Бекон', price: 110 },
+        corn: { label: 'Кукуруза', price: 50 },
+        onion: { label: 'Красный лук', price: 40 }
+      }
+    };
+    let customPizza = { base: 'classic', sauce: 'tomato', cheese: 'mozzarella', toppings: [] };
+
+    function setConstructor(group, val) {
+      customPizza[group] = val;
+      const container = document.getElementById(group + 'Options');
+      if (container) {
+        container.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('onclick').includes(`'${val}'`));
+        });
+      }
+      updateConstructorUI();
+    }
+    function toggleTopping(key) {
+      const idx = customPizza.toppings.indexOf(key);
+      if (idx === -1) customPizza.toppings.push(key);
+      else customPizza.toppings.splice(idx, 1);
+      updateConstructorUI();
+    }
+    function updateConstructorUI() {
+      const b = CONSTRUCTOR_DATA.base[customPizza.base];
+      const s = CONSTRUCTOR_DATA.sauce[customPizza.sauce];
+      const c = CONSTRUCTOR_DATA.cheese[customPizza.cheese];
+      const tops = customPizza.toppings.map(k => CONSTRUCTOR_DATA.toppings[k]);
+      const topsSum = tops.reduce((sum, t) => sum + t.price, 0);
+      const total = b.price + s.price + c.price + topsSum;
+
+      document.getElementById('sumBase').textContent = `${b.label} (${b.price} ₽)`;
+      document.getElementById('sumSauce').textContent = s.price ? `${s.label} (+${s.price} ₽)` : s.label;
+      document.getElementById('sumCheese').textContent = `${c.label} (+${c.price} ₽)`;
+      document.getElementById('sumToppings').textContent = tops.length ? `${tops.map(t => t.label).join(', ')} (+${topsSum} ₽)` : 'Без топпингов';
+      document.getElementById('constructorDesc').textContent = [b.label + ' тесто', s.label.toLowerCase() + ' соус', c.label.toLowerCase(), ...tops.map(t => t.label.toLowerCase())].join(', ');
+      document.getElementById('constructorPrice').textContent = `${total} ₽`;
+      return total;
+    }
+    function addConstructorToCart() {
+      const price = updateConstructorUI();
+      const desc = document.getElementById('constructorDesc').textContent;
+      const cartId = 'custom_' + Date.now();
+      customProducts[cartId] = { id: cartId, name: `Своя пицца (${desc})`, price, cat: 'pizza' };
+      cart[cartId] = 1;
+      updateCartUI();
+      openCart();
+    }
+
+    function handleAdd(id) {
+      const p = getProductById(id); if (!p) return;
+      if (p.cat === 'pizza') openSizeModal(p); else addToCart(id);
+    }
+    function openSizeModal(p) {
+      document.getElementById('sizeModalTitle').textContent = p.name;
+      document.getElementById('sizeModalDesc').textContent = 'Выберите диаметр пиццы';
+      document.getElementById('sizeOptions').innerHTML = SIZES.map(s => {
+        const price = Math.round(p.price * s.mult / 10) * 10;
+        return `<button onclick="addWithSize(${p.id}, '${s.id}')" class="w-full flex items-center justify-between p-4 border hover:border-orange transition-colors text-left" style="border-color:var(--border)">
+          <div><p class="display text-2xl">${s.label}</p><p class="text-xs text-muted">${s.desc}</p></div>
+          <span class="display text-2xl accent">${price} ₽</span></button>`;
+      }).join('');
+      document.getElementById('sizeModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeSizeModal() { document.getElementById('sizeModal').classList.remove('open'); document.body.style.overflow = ''; }
+    function addWithSize(id, sizeId) {
+      const p = getProductById(id);
+      const size = SIZES.find(s => s.id === sizeId);
+      const price = Math.round(p.price * size.mult / 10) * 10;
+      const cartId = `${id}_${sizeId}`;
+      customProducts[cartId] = { id: cartId, name: `${p.name} ${size.label}`, price, cat: 'pizza' };
+      cart[cartId] = (cart[cartId] || 0) + 1;
+      updateCartUI(); closeSizeModal();
+    }
+    function addToCart(id) { cart[id] = (cart[id] || 0) + 1; updateCartUI(); }
+    function addCombo(id) {
+      const c = COMBOS.find(x => x.id === id); if (!c) return;
+      cart[id] = (cart[id] || 0) + 1; updateCartUI(); openCart();
+    }
+    function changeQty(id, delta) {
+      if (!cart[id]) return;
+      cart[id] += delta;
+      if (cart[id] <= 0) { delete cart[id]; delete customProducts[id]; }
+      updateCartUI();
+    }
+    function removeFromCart(id) { delete cart[id]; delete customProducts[id]; updateCartUI(); }
+    function getCartCount() { return Object.values(cart).reduce((s, q) => s + q, 0); }
+    function getCartTotal() {
+      return Object.entries(cart).reduce((sum, [id, qty]) => {
+        const p = getProductById(id);
+        return sum + (p ? p.price * qty : 0);
+      }, 0);
+    }
+    function updateCartUI() {
+      const count = getCartCount();
+      document.getElementById('headerCount').textContent = count;
+      document.getElementById('fabCount').textContent = count;
+      const body = document.getElementById('cartBody');
+      const entries = Object.entries(cart);
+      if (entries.length === 0) {
+        body.innerHTML = `<div class="py-16 text-center text-muted"><p class="display text-2xl mb-2">КОРЗИНА ПУСТА</p><p class="text-sm">Добавьте что-нибудь из меню</p></div>`;
+      } else {
+        body.innerHTML = entries.map(([id, qty]) => {
+          const p = getProductById(id); if (!p) return '';
+          return `<div class="cart-item"><div class="flex-1 min-w-0"><p class="display text-xl leading-none mb-1">${p.name}</p><p class="text-xs text-muted mb-2">${p.price} ₽ / шт</p><div class="flex items-center gap-2"><button class="qty-btn" onclick="changeQty('${p.id}', -1)">−</button><span class="text-sm font-bold num w-6 text-center">${qty}</span><button class="qty-btn" onclick="changeQty('${p.id}', 1)">+</button><button onclick="removeFromCart('${p.id}')" class="ml-auto text-xs text-muted hover:text-pepper transition-colors">Удалить</button></div></div><div class="text-right display text-xl accent num">${p.price * qty} ₽</div></div>`;
+        }).join('');
+      }
+      const total = getCartTotal();
+      const delivery = total === 0 ? 0 : (total >= 1500 ? 0 : 190);
+      document.getElementById('deliveryCost').textContent = total === 0 ? '—' : (delivery === 0 ? 'Бесплатно' : delivery + ' ₽');
+      let discount = 0;
+      if (promo === 'FORNO10') discount = Math.round(total * 0.1);
+      else if (promo === 'PIZZA2') discount = 100;
+      const dr = document.getElementById('discountRow');
+      if (discount > 0) { dr.style.display = 'flex'; document.getElementById('discountValue').textContent = '−' + discount + ' ₽'; } else dr.style.display = 'none';
+      document.getElementById('cartTotal').textContent = Math.max(0, total + delivery - discount) + ' ₽';
+      saveState();
+    }
+    function applyPromo() {
+      const code = (document.getElementById('promoInput').value || '').trim().toUpperCase();
+      const msg = document.getElementById('promoMsg');
+      if (code === 'FORNO10') { promo = code; msg.textContent = 'Промокод применён: −10%'; msg.style.color = '#3F8F5B'; }
+      else if (code === 'PIZZA2') { promo = code; msg.textContent = 'Промокод применён: −100 ₽'; msg.style.color = '#3F8F5B'; }
+      else { promo = null; msg.textContent = 'Промокод не найден'; msg.style.color = '#D62828'; }
+      updateCartUI();
+    }
+    function saveState() {
+      try {
+        localStorage.setItem('forno_cart', JSON.stringify(cart));
+        localStorage.setItem('forno_custom', JSON.stringify(customProducts));
+        localStorage.setItem('forno_favs', JSON.stringify(favorites));
+        localStorage.setItem('forno_promo', promo || '');
+      } catch(e) {}
+    }
+    function loadState() {
+      try {
+        cart = JSON.parse(localStorage.getItem('forno_cart') || '{}');
+        customProducts = JSON.parse(localStorage.getItem('forno_custom') || '{}');
+        favorites = JSON.parse(localStorage.getItem('forno_favs') || '{}');
+        promo = localStorage.getItem('forno_promo') || null;
+      } catch(e) { cart = {}; customProducts = {}; favorites = {}; promo = null; }
+    }
+    function openCart() { document.getElementById('cartPanel').classList.add('open'); document.getElementById('cartOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeCart() { document.getElementById('cartPanel').classList.remove('open'); document.getElementById('cartOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+    function openFavorites() { updateFavoritesUI(); document.getElementById('favPanel').classList.add('open'); document.getElementById('favOverlay').classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeFavorites() { document.getElementById('favPanel').classList.remove('open'); document.getElementById('favOverlay').classList.remove('open'); document.body.style.overflow = ''; }
+
+    function openCheckout() {
+      if (getCartCount() === 0) { alert('Корзина пуста — добавьте что-нибудь из меню.'); return; }
+      const entries = Object.entries(cart);
+      const lines = entries.map(([id, qty]) => {
+        const p = getProductById(id);
+        return p ? `<div class="flex justify-between"><span>${p.name} × ${qty}</span><span>${p.price * qty} ₽</span></div>` : '';
+      }).join('');
+      const total = getCartTotal();
+      const delivery = total >= 1500 ? 0 : 190;
+      let discount = 0;
+      if (promo === 'FORNO10') discount = Math.round(total * 0.1);
+      else if (promo === 'PIZZA2') discount = 100;
+      document.getElementById('orderSummary').innerHTML = `<p class="text-xs tracking-[0.15em] uppercase text-muted mb-2">Ваш заказ</p>${lines}<div class="hairline mt-2 pt-2 flex justify-between text-muted"><span>Доставка</span><span>${delivery === 0 ? 'Бесплатно' : delivery + ' ₽'}</span></div>${discount > 0 ? `<div class="flex justify-between text-muted"><span>Скидка</span><span>−${discount} ₽</span></div>` : ''}<div class="flex justify-between font-bold mt-1"><span>Итого</span><span class="accent">${Math.max(0, total + delivery - discount)} ₽</span></div>`;
+      document.getElementById('orderSummary').classList.remove('hidden');
+      closeCart(); document.getElementById('checkoutModal').classList.add('open'); document.body.style.overflow = 'hidden';
+    }
+    function closeCheckout() { document.getElementById('checkoutModal').classList.remove('open'); document.body.style.overflow = ''; }
+    function submitOrder(e) {
+      e.preventDefault(); alert('Заказ оформлен! Мы перезвоним для подтверждения.');
+      cart = {}; customProducts = {}; promo = null; updateCartUI(); closeCheckout(); e.target.reset();
+      document.getElementById('orderSummary').classList.add('hidden');
+    }
+
+    function toggleMenu() {
+      const menu = document.getElementById('mobileMenu'); const burger = document.getElementById('burger');
+      menu.classList.toggle('hidden');
+      const spans = burger.querySelectorAll('span');
+      if (!menu.classList.contains('hidden')) {
+        spans[0].style.transform = 'rotate(45deg) translate(3px, 3px)';
+        spans[1].style.opacity = '0';
+        spans[2].style.transform = 'rotate(-45deg) translate(3px, -3px)';
+      } else { spans[0].style.transform = ''; spans[1].style.opacity = ''; spans[2].style.transform = ''; }
+    }
+
+    document.querySelectorAll('input[type="tel"]').forEach(input => {
+      input.addEventListener('input', (e) => {
+        let digits = e.target.value.replace(/\D/g, '');
+        if (!digits) { e.target.value = ''; return; }
+        if (digits[0] === '8' || digits[0] === '7') digits = digits.slice(1);
+        let res = '+7';
+        if (digits.length > 0) res += ' (' + digits.slice(0, 3);
+        if (digits.length >= 4) res += ') ' + digits.slice(3, 6);
+        if (digits.length >= 7) res += '-' + digits.slice(6, 8);
+        if (digits.length >= 9) res += '-' + digits.slice(8, 10);
+        e.target.value = res;
+      });
+    });
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCart(); closeCheckout(); closeFavorites(); closeSizeModal(); } });
+
+    loadState();
+    initFavoriteButtons();
+    updateFavoritesUI();
+    updateConstructorUI();
+    updateCartUI();
+    observeReveal();
+    observeCounters();
+
+    const filtersEl = document.getElementById('filters');
+    if (filtersEl) filtersEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn'); if (!btn) return;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); currentFilter = btn.dataset.filter; filterProducts();
+    });
+    const searchEl = document.getElementById('searchInput');
+    if (searchEl) searchEl.addEventListener('input', filterProducts);
+    const sortEl = document.getElementById('sortSelect');
+    if (sortEl) sortEl.addEventListener('change', filterProducts);
+  </script>
+</body>
+</html>
